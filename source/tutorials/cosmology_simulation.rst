@@ -137,8 +137,9 @@ We start by importing yt, numpy and matplotlib and load the last snapshot in yt:
 
 .. code-block:: python
 
-  import yt_dyablo
+  import yt_dyablo   # this is not strictly required, but makes it explicit that we want the Dyablo handler
   import yt
+  from yt_astro_analysis.halo_analysis import HaloCatalog
   import matplotlib.pyplot as plt
   import numpy as np
 
@@ -199,7 +200,7 @@ We can also get the raw data in the fields and play with them. In this run, the 
   plt.yscale("log")
   plt.title("Distribution of the cell levels in the grid")
   plt.xlabel("Level of refinement")
-  plt.ylabel("Number of blcellsocks")
+  plt.ylabel("Number of cells")
   plt.savefig("refinement_level.png")
 
 This should write a ``refinement_level.png`` image on your disk, that should look akin to the following distribution: 
@@ -220,7 +221,7 @@ We can use ``yt`` to calculate and display projections or slices of our data. Le
   p.set_unit('particle_mass', "Msun/kpc**2")
   p.save()
 
-In this example, we project the particle masses on the xy-plane to make a density map.  For this we use the `ParticlePlot <https://yt-project.org/doc/visualizing/plots.html#particle-plots>` method. This creates a plot on the disk ``cosmo_iterXXXXXXX.h5_particles_particles_mass.png`` that should resemble this:
+In this example, we project the particle masses on the xy-plane to make a density map.  For this we use the `ParticlePlot <https://yt-project.org/doc/visualizing/plots.html#particle-plots>`_ method. This creates a plot on the disk ``cosmo_iterXXXXXXX.h5_Particle_z_particle_mass.png`` that should resemble this:
 
 .. figure :: ../figs/tuto_cosmo_dm_proj.png
   :align: center
@@ -231,8 +232,7 @@ Dark matter halos
 Computing, storing and plotting halos
 #####################################
 
-We can use ``yt`` to compute dark matter halos. For this, we will use the `halo finding <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html>`_ methods in the ``yt-astro-analysis`` package and more specifically, we will apply the `Friends of Friends <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html#fof-finding>`_ algorithm. Halo finding generally requires particles to be identified with an integer id. Dyablo does not store this information (yet), thus we need to add the field manually into our dataset: 
-Dyablo does not store particle ids (yet) so we need to add this information manually to our 
+We can use ``yt`` to compute dark matter halos. For this, we will use the `halo finding <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html>`_ methods in the ``yt-astro-analysis`` package and more specifically, we will apply the `Friends of Friends <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html#fof-finding>`_ algorithm. Halo finding generally requires particles to be identified with an integer id. Dyablo does not store this information (yet), thus we need to add the field manually into our dataset:
 
 .. code-block:: python
 
@@ -248,7 +248,7 @@ We can then build a catalogue bu running FoF on the dataset:
   hc = HaloCatalog(data_ds=ds, finder_method='fof', output_dir='./')
   hc.create()
 
-This operation will take one or two minutes to run. It will build the catalogue of haloes and will save it to your disk in the file ``cosmo_iterXXXXXXX.0.h5``. We can then proceed to plot these halos on top of the projected density:
+This operation will take one or two minutes to run. It will build the catalogue of haloes and will save it to your disk in the file ``./cosmo_iterXXXXXXX/cosmo_iterXXXXXXX.0.h5.``. We can then proceed to plot these halos on top of the projected density:
 
 .. code-block:: python
 
@@ -294,7 +294,7 @@ Next we can extract the most massive halo and make a zoom of the density map aro
   p.set_unit('particle_mass', "Msun/kpc**2")
   p.set_buff_size(64)
   p.set_figure_size((5,5))
-  p.savefig("most_massive_halo.png")              
+  p.save("most_massive_halo.png")
 
 You should end up with a density map around the most massive halo as the following: 
 
