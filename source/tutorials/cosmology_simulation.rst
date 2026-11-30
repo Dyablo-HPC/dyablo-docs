@@ -227,7 +227,12 @@ In this example, we project the particle masses on the xy-plane to make a densit
 
 Dark matter halos
 ^^^^^^^^^^^^^^^^^
-Blabla we need to add particle ids that we don't have.
+
+Computing, storing and plotting halos
+#####################################
+
+We can use ``yt`` to compute dark matter halos. For this, we will use the `halo finding <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html>`_ methods in the ``yt-astro-analysis`` package and more specifically, we will apply the `Friends of Friends <https://yt-astro-analysis.readthedocs.io/en/latest/halo_finding.html#fof-finding>`_ algorithm. Halo finding generally requires particles to be identified with an integer id. Dyablo does not store this information (yet), thus we need to add the field manually into our dataset: 
+Dyablo does not store particle ids (yet) so we need to add this information manually to our 
 
 .. code-block:: python
 
@@ -236,14 +241,14 @@ Blabla we need to add particle ids that we don't have.
   
   ds.add_field(("all", "particle_index"), function=_ind, units="", sampling_type="particle")
 
-We run FOF on the dataset to build a catalogue
+We can then build a catalogue bu running FoF on the dataset: 
 
 .. code-block:: python
 
   hc = HaloCatalog(data_ds=ds, finder_method='fof', output_dir='./')
   hc.create()
 
-This operation will take one or two minutes to run, and will build the catalogue of haloes, and will save it to your disk in the file ``cosmo_iterXXXXXXX.0.h5``. We can then proceed to plot these halos on top of the projected density:
+This operation will take one or two minutes to run. It will build the catalogue of haloes and will save it to your disk in the file ``cosmo_iterXXXXXXX.0.h5``. We can then proceed to plot these halos on top of the projected density:
 
 .. code-block:: python
 
@@ -257,16 +262,33 @@ You should end-up with a ``halos_annotation.png`` image with the previous densit
 .. figure :: ../figs/tuto_cosmo_dm_halos_annotation.png
   :align: center
 
+Note that once computed, the halos can be read again from disk to avoid the time of recomputing them:
+
+.. code-block:: python
+
+  catalogue_path = os.path.join(filename[:-3], filename[:-3]+".0.h5")
+  hds = yt.load(catalogue_path)
+  hc = HaloCatalog(data_ds=ds,halos_ds=hds)
+
+
+Zooming and streamlines
+#######################
+
 Next we can extract the most massive halo and make a zoom of the density map around it: 
 
 .. code-block:: python
 
+  ## Extracting the most massive halo
   ad    = hds.all_data()
   haloM = ad["halos", "particle_mass"].to("Msun")
   maxHaloID = np.where(haloM == haloM.max())[0][0]
   halo = hds.halo("halos", maxHaloID)
-  center_halo=ad["halos", "particle_position"][maxHaloID]
+
+  ## Finding the particles in this halo and its virial radius
+  center_halo = ad["halos", "particle_position"][maxHaloID]
   rvir = 4 * ad["halos","virial_radius"][maxHaloID]
+
+  ## Plotting the density
   p = yt.ParticlePlot(ds,'particle_position_x','particle_position_z','particle_mass',
                         center=center_halo,width=rvir,depth=rvir,axes_unit='Mpc',density=True)
   p.set_unit('particle_mass', "Msun/kpc**2")
@@ -279,7 +301,135 @@ You should end up with a density map around the most massive halo as the followi
 .. figure :: ../figs/tuto_cosmo_most_massive_halo.png
   :align: center
 
+We can also use the density map to overplot velocity streamlines and understand the dynamics: 
 
+.. code-block:: python
+
+  ## We create a sphere around the halo and set its bulk velocity everywhere
+  sphere = ds.sphere(center_halo,rvir)
+  sphere.set_field_parameter("bulk_velocity", ad["halos", "particle_velocity"][maxHaloID])
+
+  ## We create a new field which is the deposition of the velocity of each particles on the grid
+  ds.add_deposited_particle_field(("nbody", "relative_particle_velocity_x"),method="cic")
+  ds.add_deposited_particle_field(("nbody", "relative_particle_velocity_y"),method="cic")
+  ds.add_deposited_particle_field(("nbody", "relative_particle_velocity_z"),method="cic")
+
+  ## Finally, we plot the projected density of this halo
+  slc = yt.ProjectionPlot(ds, "z", ('deposit', 'nbody_cic'), 
+                          center=center_halo, data_source=sphere)
+  
+  ## And add the velocity streamlines calculated earlier
+  slc.annotate_streamlines(('deposit', 'nbody_cic_relative_velocity_x'), 
+                           ('deposit', 'nbody_cic_relative_velocity_y'))
+  slc.zoom(12)
+  slc.set_unit(('deposit', 'nbody_cic'), "Msun/kpc**2")
+  slc.save("most_massive_halo_streamlines.png")
+  
+You should see a zoom on the density map, and on top, streamlines indicating the velocity of the particles:
+
+.. figure :: ../figs/tuto_cosmo_halo_streamlines.png
+  :align: center
+
+
+Halo mass function
+##################
+
+One last thing we can do with this run is to plot the halo mass function for our snapshot and compare it to theoretical expectations. For this we use the `Colossus <https://bdiemer.bitbucket.io/colossus/>`_ python package. This operation is a bit longer, so let's go step by step. First, let's implement a function that plots the halo mass function for our halo catalogue ``hc`` and our dataset ``ds``:
+
+.. code-block:: python
+
+  def plot_HMF(hc, ds, *, ax, show_X_percent_mass: bool = True, **kwa):
+    ## Extracts halo masses
+    halo_masses = hc.halos_ds.all_data()["particle_mass"].to("Msun")
+
+    ## Computes the simulation volume in comoving Mpc
+    SimVolume_proper = ds.domain_width[0].to("Mpc") ** 3
+    SimVolume_comov = SimVolume_proper / ds.parameters["aexp"] ** 3
+
+    ## Computes the mass function
+    h, _xe = np.histogram(np.log10(halo_masses), bins=mass_bins)
+
+    ## Calculates error bars
+    dh = np.sqrt(h) 
+    dM = mass_bins[1] - mass_bins[0]
+    normalisation = 1.0 / SimVolume_comov.value / (mass_bins[1] - mass_bins[0])
+    h = h * normalisation  # Number of halos per cMpc^3 per dLogM
+    dh = dh * normalisation
+
+    pmass = ds.r["particle_mass"][0].to("Msun").value
+
+    # Plots the HMF with Poisson error bars
+    new_kwa = dict(elinewidth=1, capsize=2, ecolor="k", linestyle="none") | kwa
+    plt.errorbar(xmid, h, yerr=dh, xerr=0.5 * dM, **new_kwa)
+
+    if show_X_percent_mass:
+        # add vertical lines marking 20,100, and 500 times the particle mass in the simulation
+        ax.axvline(np.log10(20 * pmass), ls=":", c="k", lw=0.5, label=r"$20\ m_{\rm p}$")
+        ax.axvline(np.log10(100 * pmass), ls="--", c="k", lw=0.5, label=r"$100\ {\rm m}_p$")
+        ax.axvline(np.log10(300 * pmass), ls="-", c="k", lw=0.5, label=r"$500\ {\rm m}_p$")
+        # add a horizontal line marking the density corresponding to 1 halo in the simulation
+        ax.axhline(normalisation, color="g", lw=1, ls="--", label=r"${\rm 1\ halo\ per\ box}$")
+
+Then, we can create a figure and plot the HMF for the Dyablo run: 
+
+.. code-block:: python
+
+  fig, ax = plt.subplots()
+
+  ## Creating the mass bins and the middle mass of each bin
+  mass_bins = np.arange(13, 16, 0.1)
+  xmid = 0.5 * (mass_bins[:-1] + mass_bins[1:])
+
+  ## Plotting the results
+  plot_HMF(hc, ds, ax=ax, show_X_percent_mass=True, ecolor="tab:red", label="Dyablo")
+
+  ## Misc plotting setup
+  ax.set(
+      xlabel=r"$ \log({\rm M_h})$ $[{\rm M}_\odot$]",
+      ylabel=r"$\dfrac{\partial N}{\partial \log M}$ $[{\rm cMpc}^{-3}$]",
+      yscale="log",
+      ylim=(1e-9, None),
+  )
+
+Finally, we import Colossus, setup the cosmology and plot the theoretical model:
+
+.. code-block:: python
+
+  ## Import + cosmology setup
+  from colossus.lss import mass_function
+  from colossus.cosmology import cosmology
+
+  cosmology.setCosmology(
+      "DM-only",
+      params={
+          "Om0": ds.omega_matter,
+          "Ob0": 1e-6,
+          "H0": 100 * ds.hubble_constant,
+          "sigma8": 0.8102,
+          "ns": 0.9665,
+      },
+  )
+
+  ## Calculates the theoretical HMF for this cosmology
+  HMF_T = mass_function.massFunction(10.0**xmid, ds.current_redshift, mdef="fof", model="watson13", q_out="dndlnM")
+
+  ## Plotting and saving
+  plt.plot(xmid, HMF_T, label="Warren+06", c="r", alpha=0.5)
+  plt.savefig("hmf.png")
+
+.. figure :: ../figs/tuto_cosmo_hmf.png
+  :align: center
+
+We can see that the simulation roughly fits the theoretical prediction. The dearth of small halos can be explained by a lack of resolution while the very large error bars at high mass can be explained by the small size of the box.
+
+Going further
+#############
+
+We can improve on these results by increasing the resolution. If you managed to run on a modern gpu (a100, h100, mi250X), you can try to build a ``music.conf`` file that goes one level deeper. Try and adapt the ``.ini`` file of Dyablo as well and run it. The simulation should take longer (as an order of magnitude, original dark-matter only simulation on one a100 takes ~50s. With one additional level, it should take ~800s). Post-treating this run might be a bit more challenging due to the size of the outputs. Try to see the impact on the halo mass function, and if increasing the resolution improves the problems highlighted previously.
+
+On the other hand, you can try to run a larger box and see the impact on the larger end of the mass spectrum of the halo mass function.
+
+Finally, you can try and play with the random seeds in the ``music.conf`` to see how the stochasticity in the initial conditions impacts the final halo mass function.
 
 Cosmology with baryons
 ----------------------
@@ -291,9 +441,3 @@ Music configuration : `music.conf`_
 .. _`music.conf`: ini_files/music_hydro.conf
 
 .. _`ini_file`: ini_files/cosmo_hydro.ini
-
-
-Playing with paraview
----------------------
-
-
