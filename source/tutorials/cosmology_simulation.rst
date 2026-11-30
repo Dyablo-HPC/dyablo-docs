@@ -434,6 +434,92 @@ Finally, you can try and play with the random seeds in the ``music.conf`` to see
 Cosmology with baryons
 ----------------------
 
+As a next step, we can activate hydrodynamics.
+First, let's re-generate our initial conditions, this time with baryons.
+The MUSIC configuration file is the same as the previous one, except now we have :math:`\Omega_\mathrm{b}=0.049`.
+
+.. code-block:: bash
+  $MUSICPATH/MUSIC music_hydro.conf
+
+We also need to adapt Dyablo's configuration file to solve for hydrodynamics:
+
+.. code-block:: ini
+  [run]
+  …
+  tend =0.5   ; We stop the run at a=0.5 to limit runtime, but there's no hard limit!
+
+  [cosmology]
+  …
+  ; Use smaller steps in expansion factor to prevent
+  ; violent adiabiatic cooling in voids
+  da = 1.01
+
+  [dt]
+  …
+  ; The timestep is now controlled by the hydro CFL condition as well
+  dt_kernel=Compute_dt_hydro,Compute_dt_particle_velocity,Compute_dt_cosmology
+
+  [hydro]
+  gamma0=1.666               ; Adiabatic index (5/3) 
+  update=HydroUpdate_RK2     ; We use a 2nd order in time and space solver for the hydrodynamics
+  use_dual_energy=true       ; Because of the high kinetic energy, we use a dual energy formalism to avoid having negative pressures
+  dual_energy_threshold=0.5  ; We put a high threshold on the switch to entropy to make sure we don't have problems
+
+  [output]
+  …
+  ; We write relevant hydrodynamical variables (density, momenta, energy and entropy)
+  write_variables      = rho,rho_S,rho_vx,rho_vy,rho_vz,e_tot,level
+
+First inspection
+=================
+
+First, let's load our new dataset into `yt`. 
+
+.. code-block:: python
+  ds = yt.load(..., ...)
+
+Density, entropy, momenta are automatically detected and should inherit the right unit, allowing us
+to visualize the density field and the grid structure around it
+
+.. code-block:: python
+  p = yt.SlicePlot(ds, "x", ("gas", "density"), center="max", width=(20, "Mpc"))
+  p.annotate_cell_edges(line_width=1e-5)
+  p.save("hydro_density_around_max.png")
+
+.. figure :: ../figs/hydro_density_around_max.png
+  :align: center
+
+Let's run a halo finder to locate the largest object
+
+.. code-block:: python
+
+  def _ind(data):
+    return np.arange(len(data["nbody", "particle_ones"]))
+  
+  ds.add_field(("all", "particle_index"), function=_ind, units="", sampling_type="particle")
+
+  hc = HaloCatalog(data_ds=ds, finder_method='fof', output_dir='./')
+  hc.create()
+
+  hds = None   # TODO!
+
+  # This is slightly confusing, but here a "particle" is one halo
+  ind = hds.r["halos", "particle_mass"].argmax()
+  Mvir = hds.r["halos", "particle_mass"][ind]
+  hpos = hds.r["halos", "particle_position"][ind]
+  Rvir = hds.r["halos", "virial_radius"][ind]
+
+  print(f"{Mvir.to('Mpc')=} {Rvir.to('kpc')=}")
+
+.. code-block::
+  Mvir.to('Msun')=unyt_quantity(6.53371686e+14, 'Msun') Rvir.to('Mpc')=unyt_quantity(2.95876572392, 'Mpc')
+
+Now we can have a look at our cluster in density and temperature
+
+TODO: WIP
+
+
+
 Music configuration : `music.conf`_
 
 .ini file : `ini_file`_
