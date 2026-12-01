@@ -88,9 +88,7 @@ Once the code is built, you should have a ``dyablo`` executable in your ``dyablo
 Generating initial conditions
 -----------------------------
 
-Now that we have a ``dyablo`` and a ``MUSIC`` executable built, the next step is to generate initial conditions for our run. For this, we will be using a pre-made MUSIC configuration file that you can download at `this link`_. 
-
-.. _`this link`: ini_files/music_DM.conf
+Now that we have a ``dyablo`` and a ``MUSIC`` executable built, the next step is to generate initial conditions for our run. For this, we will be using a pre-made MUSIC configuration file that you can download at :download:`this link <ini_files/music_DM.conf>`.
 
 The important parameters are the following: 
 
