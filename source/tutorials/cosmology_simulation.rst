@@ -138,6 +138,7 @@ We start by importing yt, numpy and matplotlib and load the last snapshot in yt:
   from yt_astro_analysis.halo_analysis import HaloCatalog
   import matplotlib.pyplot as plt
   import numpy as np
+  import os
 
   filename = "cosmo_iter0000964.h5"
   ds = yt.load(
@@ -407,10 +408,18 @@ Finally, we import Colossus, setup the cosmology and plot the theoretical model:
   )
 
   ## Calculates the theoretical HMF for this cosmology
-  HMF_T = mass_function.massFunction(10.0**xmid, ds.current_redshift, mdef="fof", model="watson13", q_out="dndlnM")
+  HMF_T = mass_function.massFunction(
+    10.0**xmid * ds.hubble_constant,
+    ds.current_redshift,
+    mdef="fof",
+    model="warren06",
+    q_out="dndlnM"
+  )
 
   ## Plotting and saving
   plt.plot(xmid, HMF_T, label="Warren+06", c="r", alpha=0.5)
+
+  plt.legend()
   plt.savefig("hmf.png")
 
 .. figure :: ../figs/tuto_cosmo_hmf.png
