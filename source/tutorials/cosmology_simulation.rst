@@ -501,10 +501,10 @@ First, let's load our new dataset into `yt`.
 
 .. code-block:: python
 
+  filename = "cosmo_iter0000613.h5"
   ds = yt.load(
-    "cosmo_iter0000613.h5",
+    filename,
     units_override=dict(time_unit=(1, "Gyr"), length_unit=(1, "Mpc"), mass_unit=(1, "mp/m**3 * Mpc**3")),
-    periodicity=(True, True, True),
   )
 
 Density, entropy, momenta are automatically detected and should inherit the right unit, allowing us
@@ -531,7 +531,9 @@ Let's run a halo finder to locate the largest object
   hc = HaloCatalog(data_ds=ds, finder_method='fof', output_dir='./')
   hc.create()
 
-  hds = None   # TODO!
+  catalogue_path = os.path.join(filename[:-3], filename[:-3]+".0.h5")
+  hds = yt.load(catalogue_path)
+  hc = HaloCatalog(data_ds=ds,halos_ds=hds)
 
   # This is slightly confusing, but here a "particle" is one halo
   ind = hds.r["halos", "particle_mass"].argmax()
@@ -539,11 +541,13 @@ Let's run a halo finder to locate the largest object
   hpos = hds.r["halos", "particle_position"][ind]
   Rvir = hds.r["halos", "virial_radius"][ind]
 
-  print(f"{Mvir.to('Mpc')=} {Rvir.to('kpc')=}")
+  print(f"{Mvir.to('Msun')=}")
+  print(f"{Rvir.to('kpc')=}")
 
 .. code-block::
 
-  Mvir.to('Msun')=unyt_quantity(6.53371686e+14, 'Msun') Rvir.to('Mpc')=unyt_quantity(2.95876572392, 'Mpc')
+  Mvir.to('Msun')=unyt_quantity(6.53371686e+14, 'Msun')
+  Rvir.to('kpc')=unyt_quantity(2953.96689232, 'kpc')
 
 Now we can have a look at our cluster in density and temperature
 
@@ -680,11 +684,11 @@ along the angular momentum vector of the cluster.
 
   # Thermal SZ: integral of sigma_T Pe / (m_e c^2) along LOS
   p = yt.ProjectionPlot(
-      ds_dyablo,
+      ds,
       AM.value,   # note: this is the projection axis, i.e. along the AM vector
       ("gas", "y_integrand"),
       center=sp.center,
-      width=4 * rvir,
+      width=4 * Rvir,
       data_source=sp,
       interpolated=False,
   )
@@ -694,15 +698,15 @@ along the angular momentum vector of the cluster.
   p.set_unit(("gas", "y_integrand"), "")
   p.set_colorbar_label(("gas", "y_integrand"), "Thermal SZ")
   p.set_axes_unit("Mpc")
-  p.show()
+  p.save()
 
   # X-ray surface brightness: integral of emissivity along LOS
   p = yt.ProjectionPlot(
-      ds_dyablo,
+      ds,
       AM.value,
       ("gas", "xray_emissivity"),
       center=sp.center,
-      width=4 * rvir,
+      width=4 * Rvir,
       data_source=sp,
       interpolated=False,
   )
@@ -712,7 +716,7 @@ along the angular momentum vector of the cluster.
   p.set_colorbar_label(("gas", "xray_emissivity"), r"X-ray surface brightness [$\rm erg\,s^{-1}\,cm^{-2}$]")
 
   p.set_axes_unit("Mpc")
-  p.show()
+  p.save()
 
 .. figure :: ../figs/tuto_cosmo_hydro_tSZ.png
   :align: center
