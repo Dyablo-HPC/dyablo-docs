@@ -3,10 +3,15 @@ Building and running on supercomputers
 
 This document centralizes all the configuration/batchscripts used for building and running Dyablo on supercomputers.
 
+.. contents:: 
+  :local:
+  :depth: 2
+  
+
 Jean-Zay
 --------
 
-H100 partition (**Last update: 18/11/2025**)
+H100 partition (**Last update: 20/07/2026**)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Configuration
@@ -16,7 +21,7 @@ Configuration
   
   module purge
   module load arch/h100
-  module load cmake gcc/12.2.0 cuda/12.8.0 openmpi/4.1.5-cuda hdf5/1.12.0-mpi-cuda
+  module load cmake gcc/15.2.0 cuda/13.2.1 openmpi/4.1.8-cuda hdf5/1.12.0-mpi-cuda
   cmake -DCMAKE_BUILD_TYPE=Release -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH="HOPPER90" ..
 
 .. danger :: As of november 2024, compilation fails on frontal nodes because of h100 modules incompatible with gcc/cmake. 
@@ -45,12 +50,12 @@ Example jobscript
 
   module purge
   module load arch/h100
-  module load cmake gcc/12.2.0 cuda/12.8.0 openmpi/4.1.5-cuda hdf5/1.12.0-mpi-cuda
+  module load cmake gcc/15.2.0 cuda/13.2.1 openmpi/4.1.8-cuda hdf5/1.12.0-mpi-cuda
 
   srun ./dyablo <your-ini-file>.ini
 
 
-A100 partition (**Last update: 18/11/2025**)
+A100 partition (**Last update: 01/09/2025**)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Configuration
@@ -60,7 +65,7 @@ Configuration
   
   module purge
   module load arch/a100
-  module load cmake gcc/12.2.0 cuda/12.8.0 openmpi/4.1.5-cuda hdf5/1.12.0-mpi-cuda
+  module load cmake gcc/15.2.0 cuda/13.2.1 openmpi/4.1.8-cuda hdf5/1.12.0-mpi-cuda
   cmake -DCMAKE_BUILD_TYPE=Release -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH="AMPERE80" ..
 
 
@@ -85,7 +90,7 @@ Example jobscript
 
   module purge
   module load arch/a100
-  module load cmake gcc/12.2.0 cuda/12.8.0 openmpi/4.1.5-cuda hdf5/1.12.0-mpi-cuda
+  module load cmake gcc/15.2.0 cuda/13.2.1 openmpi/4.1.8-cuda hdf5/1.12.0-mpi-cuda
 
   srun ./dyablo <your-ini-file>.ini
 
@@ -266,3 +271,36 @@ Configuration
 
 Example jobscript
 """""""""""""""""
+
+
+Juliet (Mesonet)
+----------------
+
+a100 partition (**Last update 01/12/2026**)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Configuration
+"""""""""""""
+
+.. code-block :: bash
+
+  spack load cmake@3.31.8 openmpi@5.0.5 hdf5/m24ndi7
+  CC=gcc CXX=g++ cmake -DDYABLO_USE_MPI_CUDA_AWARE_ENFORCED=ON -DCMAKE_BUILD_TYPE=Release -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH=AMPERE80 ..
+
+Example jobscript
+"""""""""""""""""
+
+.. code-block :: bash
+
+  #!/bin/bash  
+  #SBATCH --job-name=dyablo  
+  #SBATCH --account=m26332  
+  #SBATCH --nodes=1  
+  #SBATCH --ntasks=2  
+  #SBATCH --gres=gpu:2  
+  #SBATCH --time=00:10:00  
+  #SBATCH --output=log.out  
+  #SBATCH --error=log.out  
+   
+  spack load cmake@3.31.8 openmpi@5.0.5 hdf5/m24ndi7  
+  mpirun ./dyablo <your-ini-file>.ini
