@@ -52,13 +52,13 @@ This tutorial relies on a specific version of Dyablo with the correct plugins en
   
   git clone --recurse-submodules https://github.com/Dyablo-HPC/Dyablo.git
 
-This should create a ``dyablo`` folder. Go in the folder, and switch to the ``cosmo-tutorial`` branch: 
+This should create a ``dyablo`` folder. Go in the folder, and switch to the ``cosmo_tutorial`` branch: 
 
 .. code-block:: bash
   
   cd dyablo
-  git fetch cosmo-tutorial
-  git checkout cosmo-tutorial
+  git fetch cosmo_tutorial
+  git checkout cosmo_tutorial
 
 Finally build the code. If you want to build for a Nvidia GPU for instance do: 
 
@@ -109,7 +109,7 @@ Running the simulation
 
 Now that the initial conditions are ready, we can run the simulation with Dyablo. For that, we need an initial conditions file. You can use the one provided :download:`here <ini_files/cosmo_DM.ini>`. 
 
-Let's first take a peek at this file. Open it with a text/code editor. If you are not familiar with ``.ini`` files in Dyablo, we refer you to the 
+Let's first take a peek at this file. Open it with a text/code editor. If you are not familiar with ``.ini`` files in Dyablo, we refer you to the :doc:`/getting_started` section.
 
 Download and copy this file to the folder where your ``music.conf`` file lives. Make a copy of the ``dyablo`` binary there as well. Finally run the simulation: 
 
