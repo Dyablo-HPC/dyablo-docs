@@ -432,7 +432,7 @@ On the other hand, you can try to run a larger box and see the impact on the lar
 Finally, you can try and play with the random seeds in the ``music.conf`` to see how the stochasticity in the initial conditions impacts the final halo mass function.
 
 Cosmology with baryons
-----------------------
+======================
 
 As a next step, we can activate hydrodynamics.
 First, let's re-generate our initial conditions, this time with baryons.
@@ -477,7 +477,7 @@ We also need to adapt Dyablo's configuration file to solve for hydrodynamics, se
   write_variables      = rho,rho_S,rho_vx,rho_vy,rho_vz,e_tot,level
 
 First inspection
-=================
+----------------
 
 First, let's load our new dataset into `yt`. 
 
@@ -545,6 +545,9 @@ Now we can have a look at our cluster in density and temperature
 
 .. figure :: ../figs/tuto_cosmo_hydro_temperature.png
   :align: center
+
+Thermal Sunyaev-Zeldovich effect and X-ray emission
+---------------------------------------------------
 
 Finally, let's have a look at the Sunyaev-Zeldovich effect and the X-ray emission from the cluster.
 Here, we don't aim for top-notch modeling but instead to showcase the capabilities of Dyablo.
