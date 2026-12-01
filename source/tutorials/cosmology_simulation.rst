@@ -4,7 +4,7 @@ Full cosmological volume simulation
 Preamble
 --------
 
-.. note :: This tutorial is loosely adapted from the `RAMSES tutorials <https://ramses-tutorials.readthedocs.io/en/latest/Cosmological-Volume/tutorial.html>`_ written by Jérémy Blaizot and Clément Stahl. This version reproduces the main steps of the tutorial. 
+.. note :: This tutorial is loosely adapted from the `RAMSES tutorials <https://ramses-tutorials.readthedocs.io/en/latest/Cosmological-Volume/tutorial.html>`_ written by Jérémy Blaizot and Clément Stahl. This version reproduces the main steps of the tutorial.
 
 In this tutorial we will see how to create initial conditions for a full cosmological volume simulation, and how to run this simulation with Dyablo. This tutorial assume that you have already compiled and run Dyablo before. If not, please refer to the :doc:`/getting_started` section.
 
@@ -18,7 +18,7 @@ Installing the dependencies
 MUSIC2
 ^^^^^^
 
-This tutorial will be using the `MUSIC2 <https://github.com/cosmo-sims/MUSIC2>`_ code to generate initial conditions. Start by cloning the code in a folder of your choice, and build it: 
+This tutorial will be using the `MUSIC2 <https://github.com/cosmo-sims/MUSIC2>`_ code to generate initial conditions. Start by cloning the code in a folder of your choice, and build it:
 
 .. code-block:: bash
 
@@ -49,18 +49,18 @@ Building the tutorial version of Dyablo
 This tutorial relies on a specific version of Dyablo with the correct plugins enabled. If you don't already have a version of Dyablo on your computer, start by cloning the git repository on your computer:
 
 .. code-block:: bash
-  
+
   git clone --recurse-submodules https://github.com/Dyablo-HPC/Dyablo.git
 
-This should create a ``dyablo`` folder. Go in the folder, and switch to the ``cosmo_tutorial`` branch: 
+This should create a ``dyablo`` folder. Go in the folder, and switch to the ``cosmo_tutorial`` branch:
 
 .. code-block:: bash
-  
+
   cd dyablo
   git fetch cosmo_tutorial
   git checkout cosmo_tutorial
 
-Finally build the code. If you want to build for a Nvidia GPU for instance do: 
+Finally build the code. If you want to build for a Nvidia GPU for instance do:
 
 .. code-block:: bash
 
@@ -90,9 +90,26 @@ Generating initial conditions
 
 Now that we have a ``dyablo`` and a ``MUSIC`` executable built, the next step is to generate initial conditions for our run. For this, we will be using a pre-made MUSIC configuration file that you can download at :download:`this link <ini_files/music_DM.conf>`.
 
-The important parameters are the following: 
+The important parameters controlling the numerical setup are in section ``[setup]``
 
-.. danger :: [TODO]
+.. code-block:: ini
+
+  [setup]
+  boxlength = 400   # This is the size of the box, in Mpc/h
+  levelmin  = 7     # The minimum grid size in powers of two (2^7 = 128 cells)
+  levelmax  = 7     # This should be equal to levelmin for a uniform resolution
+  zstart    = 50    # The redshift where the simulation will be initialized
+
+The relevant cosmology parameters are in the section ``[cosmology]``. Here, we use parameters
+consistent with a Planck 2018 cosmology.
+
+The next section, ``[random]`` controls the seeds used for each levels. Changing the seed
+will yield another new uncorrelated field.
+
+The ``[output]`` section controls the output format. Here, we use the grafic format that
+Dyablo (partially) supports. The final section, ``[poisson]`` controls how the Poisson
+equation is solved to generate the initial displacements and velocities from the density
+field. These parameters would matter for precision cosmology.
 
 Create a new folder where the simulations of this tutorial will be run. Download and copy the ``music.conf`` file there, then start MUSIC to generate the initial conditions set:
 
@@ -107,11 +124,11 @@ Only the folder ``level_007`` will be relevant for our simulation. The rest of t
 Running the simulation
 ----------------------
 
-Now that the initial conditions are ready, we can run the simulation with Dyablo. For that, we need an initial conditions file. You can use the one provided :download:`here <ini_files/cosmo_DM.ini>`. 
+Now that the initial conditions are ready, we can run the simulation with Dyablo. For that, we need an initial conditions file. You can use the one provided :download:`here <ini_files/cosmo_DM.ini>`.
 
 Let's first take a peek at this file. Open it with a text/code editor. If you are not familiar with ``.ini`` files in Dyablo, we refer you to the :doc:`/getting_started` section.
 
-Download and copy this file to the folder where your ``music.conf`` file lives. Make a copy of the ``dyablo`` binary there as well. Finally run the simulation: 
+Download and copy this file to the folder where your ``music.conf`` file lives. Make a copy of the ``dyablo`` binary there as well. Finally run the simulation:
 
 .. code-block:: bash
 
@@ -124,7 +141,7 @@ The run should have generated a few pairs of ``.h5/.xmf`` files. First you have 
 Analyzing the results
 ---------------------
 
-We will now switch to Python for the analysis. The bulk of the analysis will be using the ``yt`` python package. 
+We will now switch to Python for the analysis. The bulk of the analysis will be using the ``yt`` python package.
 
 Loading and exploring the data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -143,8 +160,8 @@ We start by importing yt, numpy and matplotlib and load the last snapshot in yt:
   filename = "cosmo_iter0000964.h5"
   ds = yt.load(
     filename,
-    units_override=dict(time_unit=(1, "Gyr"), 
-                        length_unit=(1, "Mpc"), 
+    units_override=dict(time_unit=(1, "Gyr"),
+                        length_unit=(1, "Mpc"),
                         mass_unit=(1, "mp/m**3 * Mpc**3")),
   )
 
@@ -184,9 +201,9 @@ We can query the ``ds`` structure to get more information on the snapshot. For i
   'name': 'cosmo'}
 
 
-You can see here a list of metadata, including the current expansion factor (``aexp``), the current iteration (``iter``), or the name of the run. 
+You can see here a list of metadata, including the current expansion factor (``aexp``), the current iteration (``iter``), or the name of the run.
 
-We can also get the raw data in the fields and play with them. In this run, the fields only hold the level of each cell and the initial density (that is not updated since we are not solving for hydrodynamics). Let's plot an histogram of the levels in the simulation: 
+We can also get the raw data in the fields and play with them. In this run, the fields only hold the level of each cell and the initial density (that is not updated since we are not solving for hydrodynamics). Let's plot an histogram of the levels in the simulation:
 
 .. code-block:: python
 
@@ -200,7 +217,7 @@ We can also get the raw data in the fields and play with them. In this run, the 
   plt.ylabel("Number of cells")
   plt.savefig("refinement_level.png")
 
-This should write a ``refinement_level.png`` image on your disk, that should look akin to the following distribution: 
+This should write a ``refinement_level.png`` image on your disk, that should look akin to the following distribution:
 
 .. figure :: ../figs/tuto_cosmo_refinement_levels.png
   :align: center
@@ -235,10 +252,10 @@ We can use ``yt`` to compute dark matter halos. For this, we will use the `halo 
 
   def _ind(data):
     return np.arange(len(data["nbody", "particle_ones"]))
-  
+
   ds.add_field(("all", "particle_index"), function=_ind, units="", sampling_type="particle")
 
-We can then build a catalogue bu running FoF on the dataset: 
+We can then build a catalogue bu running FoF on the dataset:
 
 .. code-block:: python
 
@@ -254,7 +271,7 @@ This operation will take one or two minutes to run. It will build the catalogue 
   p.annotate_halos(hc)
   p.save("halos_annotation.png")
 
-You should end-up with a ``halos_annotation.png`` image with the previous density map plotted with halos on top as white circles: 
+You should end-up with a ``halos_annotation.png`` image with the previous density map plotted with halos on top as white circles:
 
 .. figure :: ../figs/tuto_cosmo_dm_halos_annotation.png
   :align: center
@@ -271,7 +288,7 @@ Note that once computed, the halos can be read again from disk to avoid the time
 Zooming and streamlines
 #######################
 
-Next we can extract the most massive halo and make a zoom of the density map around it: 
+Next we can extract the most massive halo and make a zoom of the density map around it:
 
 .. code-block:: python
 
@@ -293,12 +310,12 @@ Next we can extract the most massive halo and make a zoom of the density map aro
   p.set_figure_size((5,5))
   p.save("most_massive_halo.png")
 
-You should end up with a density map around the most massive halo as the following: 
+You should end up with a density map around the most massive halo as the following:
 
 .. figure :: ../figs/tuto_cosmo_most_massive_halo.png
   :align: center
 
-We can also use the density map to overplot velocity streamlines and understand the dynamics: 
+We can also use the density map to overplot velocity streamlines and understand the dynamics:
 
 .. code-block:: python
 
@@ -312,16 +329,16 @@ We can also use the density map to overplot velocity streamlines and understand 
   ds.add_deposited_particle_field(("nbody", "relative_particle_velocity_z"),method="cic")
 
   ## Finally, we plot the projected density of this halo
-  slc = yt.ProjectionPlot(ds, "z", ('deposit', 'nbody_cic'), 
+  slc = yt.ProjectionPlot(ds, "z", ('deposit', 'nbody_cic'),
                           center=center_halo, data_source=sphere)
-  
+
   ## And add the velocity streamlines calculated earlier
-  slc.annotate_streamlines(('deposit', 'nbody_cic_relative_velocity_x'), 
+  slc.annotate_streamlines(('deposit', 'nbody_cic_relative_velocity_x'),
                            ('deposit', 'nbody_cic_relative_velocity_y'))
   slc.zoom(12)
   slc.set_unit(('deposit', 'nbody_cic'), "Msun/kpc**2")
   slc.save("most_massive_halo_streamlines.png")
-  
+
 You should see a zoom on the density map, and on top, streamlines indicating the velocity of the particles:
 
 .. figure :: ../figs/tuto_cosmo_halo_streamlines.png
@@ -347,7 +364,7 @@ One last thing we can do with this run is to plot the halo mass function for our
     h, _xe = np.histogram(np.log10(halo_masses), bins=mass_bins)
 
     ## Calculates error bars
-    dh = np.sqrt(h) 
+    dh = np.sqrt(h)
     dM = mass_bins[1] - mass_bins[0]
     normalisation = 1.0 / SimVolume_comov.value / (mass_bins[1] - mass_bins[0])
     h = h * normalisation  # Number of halos per cMpc^3 per dLogM
@@ -367,7 +384,7 @@ One last thing we can do with this run is to plot the halo mass function for our
         # add a horizontal line marking the density corresponding to 1 halo in the simulation
         ax.axhline(normalisation, color="g", lw=1, ls="--", label=r"${\rm 1\ halo\ per\ box}$")
 
-Then, we can create a figure and plot the HMF for the Dyablo run: 
+Then, we can create a figure and plot the HMF for the Dyablo run:
 
 .. code-block:: python
 
@@ -467,7 +484,7 @@ We also need to adapt Dyablo's configuration file to solve for hydrodynamics, se
   dt_kernel=Compute_dt_hydro,Compute_dt_particle_velocity,Compute_dt_cosmology
 
   [hydro]
-  gamma0=1.666               ; Adiabatic index (5/3) 
+  gamma0=1.666               ; Adiabatic index (5/3)
   update=HydroUpdate_RK2     ; We use a 2nd order in time and space solver for the hydrodynamics
   use_dual_energy=true       ; Because of the high kinetic energy, we use a dual energy formalism to avoid having negative pressures
   dual_energy_threshold=0.5  ; We put a high threshold on the switch to entropy to make sure we don't have problems
@@ -480,7 +497,7 @@ We also need to adapt Dyablo's configuration file to solve for hydrodynamics, se
 First inspection
 ----------------
 
-First, let's load our new dataset into `yt`. 
+First, let's load our new dataset into `yt`.
 
 .. code-block:: python
 
@@ -508,7 +525,7 @@ Let's run a halo finder to locate the largest object
 
   def _ind(data):
     return np.arange(len(data["nbody", "particle_ones"]))
-  
+
   ds.add_field(("all", "particle_index"), function=_ind, units="", sampling_type="particle")
 
   hc = HaloCatalog(data_ds=ds, finder_method='fof', output_dir='./')
@@ -653,11 +670,11 @@ We can create those as new derived fields in our dataset
       units="erg/s",
   )
 
-Finally, we can make a projected map of both the tSZ effect and the X-ray emission, shown here 
+Finally, we can make a projected map of both the tSZ effect and the X-ray emission, shown here
 along the angular momentum vector of the cluster.
 
 .. code-block:: python
-  
+
   # Get angular momentum vector
   AM = sp.quantities.angular_momentum_vector()
 
