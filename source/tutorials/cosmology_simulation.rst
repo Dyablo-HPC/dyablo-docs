@@ -483,7 +483,11 @@ First, let's load our new dataset into `yt`.
 
 .. code-block:: python
 
-  ds = yt.load(..., ...)
+  ds = yt.load(
+    "cosmo_iter0000613.h5",
+    units_override=dict(time_unit=(1, "Gyr"), length_unit=(1, "Mpc"), mass_unit=(1, "mp/m**3 * Mpc**3")),
+    periodicity=(True, True, True),
+  )
 
 Density, entropy, momenta are automatically detected and should inherit the right unit, allowing us
 to visualize the density field and the grid structure around it
