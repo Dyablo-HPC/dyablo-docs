@@ -617,18 +617,18 @@ We can create those as new derived fields in our dataset
 
   def xray_emissivity(field, data):
       # Fully ionized primordial gas
-      P = data["gas", "pressure"].to("erg/cm**3").d
-      T = data["gas", "temperature_over_mu"].to("K").d * mu  # this is approximate!!
+      P = data["gas", "pressure"].to("erg/cm**3")
+      T = data["gas", "temperature_over_mu"].to("K") * mu  # this is approximate!!
 
       # Avoid unphysical temperatures
-      T = np.maximum(T, 1.0e4)
+      T[T < 1e4] = 1e4
 
-      n_tot = P / (kB * T)
+      n_tot = (P / (kB * T)).to("cm**-3").d
       ne = (mu / mu_e) * n_tot
       nH = X * mu * n_tot
 
       # Approximate bolometric free-free cooling function
-      Lambda = 1.4e-27 * np.sqrt(T)  # erg cm^3 / s
+      Lambda = 1.4e-27 * np.sqrt(T.d) # erg cm^3 / s
 
       emissivity = ne * nH * Lambda
       return data.ds.arr(emissivity, "erg/s/cm**3")
