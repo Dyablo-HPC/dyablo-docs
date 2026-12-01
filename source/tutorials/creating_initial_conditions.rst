@@ -254,9 +254,7 @@ Finally, we fill in the ``result`` state variable and return it:
 
   return result;
 
-Congratulations ! You now have finished your first initialization plugin ! If you compile and run the `following settings file`_, you should get a similar result as below for the density and the refinement level:
-
-.. _`following settings file`: ini_files/isentropic_vortex.ini
+Congratulations ! You now have finished your first initialization plugin ! If you compile and run the :download:`following settings file <ini_files/isentropic_vortex.ini>`, you should get a similar result as below for the density and the refinement level:
 
 .. figure :: ../figs/isentropic_vortex.gif
   :align: center

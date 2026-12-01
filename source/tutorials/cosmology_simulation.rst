@@ -107,9 +107,7 @@ Only the folder ``level_007`` will be relevant for our simulation. The rest of t
 Running the simulation
 ----------------------
 
-Now that the initial conditions are ready, we can run the simulation with Dyablo. For that, we need an initial conditions file. You can use the one provided `here`_. 
-
-.. _`here`: ini_files/cosmo_DM.ini
+Now that the initial conditions are ready, we can run the simulation with Dyablo. For that, we need an initial conditions file. You can use the one provided :download:`here <ini_files/cosmo_DM.ini>`. 
 
 Let's first take a peek at this file. Open it with a text/code editor. If you are not familiar with ``.ini`` files in Dyablo, we refer you to the 
 
@@ -434,17 +432,13 @@ Cosmology with baryons
 
 As a next step, we can activate hydrodynamics.
 First, let's re-generate our initial conditions, this time with baryons.
-The MUSIC configuration file (`music_hydro.conf`_) is the same as the previous one, except now we have :math:`\Omega_\mathrm{b}=0.049`.
-
-.. _`music_hydro.conf`: ini_files/music_hydro.conf
+The MUSIC configuration file (:download:`music_hydro.conf <ini_files/music_hydro.conf>`) is the same as the previous one, except now we have :math:`\Omega_\mathrm{b}=0.049`.
 
 .. code-block:: bash
 
   $MUSICPATH/MUSIC music_hydro.conf
 
-We also need to adapt Dyablo's configuration file to solve for hydrodynamics, see the file `cosmo_hydro.ini`_ for the full configuration. The main changes are the following:
-
-.. _`cosmo_hydro.ini`: ini_files/cosmo_hydro.ini
+We also need to adapt Dyablo's configuration file to solve for hydrodynamics, see the file :download:`cosmo_hydro.ini <ini_files/cosmo_hydro.ini>` for the full configuration. The main changes are the following:
 
 .. code-block:: ini
 
@@ -699,10 +693,3 @@ along the angular momentum vector of the cluster.
 
 .. figure :: ../figs/tuto_cosmo_hydro_xray.png
   :align: center
-
-
-.ini file : `ini_file`_
-
-.. _`music_hydro.conf`: ini_files/music_hydro.conf
-
-.. _`ini_file`: ini_files/cosmo_hydro.ini
