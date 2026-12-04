@@ -18,3 +18,4 @@ The first two tutorials are meant to teach you the organization of the code and 
    tutorials/writing_a_unit_test
    tutorials/writing_a_validation_test
    tutorials/cosmology_simulation
+   tutorials/cosmology_with_baryons
